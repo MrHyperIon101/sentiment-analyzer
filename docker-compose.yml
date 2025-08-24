@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: sentiment_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: sentiment_analyzer
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - sentiment_network
+
+  backend:
+    build: ./backend
+    container_name: sentiment_backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/
+      DATABASE_NAME: sentiment_analyzer
+      FLASK_ENV: production
+    depends_on:
+      - mongodb
+    networks:
+      - sentiment_network
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build: ./frontend
+    container_name: sentiment_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:5000
+    depends_on:
+      - backend
+    networks:
+      - sentiment_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  sentiment_network:
+    driver: bridge
